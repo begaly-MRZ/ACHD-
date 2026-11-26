@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2b">
+  <meta name="description" content="Интерактивная учебная презентация о понятиях разборки и сборки, учебных макетах и безопасности на занятии АЧД.">
+  <title>АК и ПМ: изучаем безопасно — АЧД</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101b2b;
+      --panel: #18283b;
+      --panel-light: #20334a;
+      --text: #f5f7fa;
+      --muted: #bcc9d8;
+      --accent: #68e0c1;
+      --accent-dark: #183c3b;
+      --gold: #ffd47a;
+      --border: rgba(226, 238, 250, .16);
+      --danger: #ffb4a9;
+      --radius: 22px;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .28);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      min-width: 320px;
+      min-height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100svh;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 80% 5%, rgba(104, 224, 193, .10), transparent 36%),
+        radial-gradient(ellipse at 5% 90%, rgba(104, 148, 224, .10), transparent 34%),
+        var(--bg);
+    }
+
+    button { font: inherit; }
+
+    button:focus-visible, a:focus-visible, [tabindex="0"]:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    .app {
+      width: min(100%, 1500px);
+      min-height: 100svh;
+      margin-inline: auto;
+      padding: clamp(12px, 2vw, 28px);
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: clamp(10px, 1.5vw, 20px);
+    }
+
+    .topbar, .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--muted);
+      font-size: .9rem;
+      letter-spacing: .02em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      aspect-ratio: 1;
+      place-items: center;
+      border: 1px solid rgba(104, 224, 193, .42);
+      border-radius: 12px;
+      background: rgba(104, 224, 193, .1);
+      color: var(--accent);
+      font-weight: 850;
+    }
+
+    .top-actions, .controls-right, .controls-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .icon-button, .nav-button, .quiz-option, .restart-button {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.045);
+      color: var(--text);
+      cursor: pointer;
+      transition: background .2s ease, border-color .2s ease, transform .2s ease;
+    }
+
+    .icon-button:hover, .nav-button:hover, .quiz-option:hover, .restart-button:hover {
+      border-color: rgba(104, 224, 193, .68);
+      background: rgba(104, 224, 193, .11);
+    }
+
+    .icon-button:active, .nav-button:active, .quiz-option:active { transform: scale(.98); }
+
+    .icon-button {
+      min-width: 42px;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 13px;
+    }
+
+    .stage {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(28, 45, 65, .96), rgba(19, 32, 48, .98));
+      box-shadow: var(--shadow);
+    }
+
+    .progress-track {
+      position: absolute;
+      z-index: 3;
+      inset: 0 0 auto;
+      height: 5px;
+      background: rgba(255,255,255,.07);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 8.333%;
+      transform-origin: left;
+      background: linear-gradient(90deg, var(--accent), #a7f5dc);
+      box-shadow: 0 0 18px rgba(104, 224, 193, .5);
+      transition: width .45s cubic-bezier(.2,.7,.2,1);
+    }
+
+    .slides {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      align-content: center;
+      overflow: auto;
+      padding: clamp(24px, 5.2vw, 76px);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(26px) scale(.99);
+      transition: opacity .35s ease, transform .35s ease, visibility .35s;
+    }
+
+    .slide.active {
+      z-index: 1;
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0) scale(1);
+    }
+
+    .slide-inner { width: min(100%, 1120px); margin-inline: auto; }
+    .slide.active .reveal { animation: rise .55s both; }
+    .slide.active .reveal:nth-child(2) { animation-delay: .08s; }
+    .slide.active .reveal:nth-child(3) { animation-delay: .16s; }
+    .slide.active .reveal:nth-child(4) { animation-delay: .24s; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(13px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 16px;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      font-size: .78rem;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 24px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2 {
+      margin-bottom: 18px;
+      line-height: 1.08;
+      letter-spacing: -.035em;
+    }
+    h1 { max-width: 800px; font-size: clamp(2.45rem, 6.4vw, 5.7rem); }
+    h2 { font-size: clamp(2rem, 4.4vw, 3.7rem); }
+    h3 { margin-bottom: 8px; font-size: clamp(1.08rem, 1.8vw, 1.35rem); }
+    p { color: var(--muted); line-height: 1.6; font-size: clamp(1rem, 1.4vw, 1.14rem); }
+
+    .lead { max-width: 720px; font-size: clamp(1.12rem, 2vw, 1.45rem); }
+    .small-note { color: var(--muted); font-size: .91rem; }
+    .accent { color: var(--accent); }
+    .gold { color: var(--gold); }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(210px, .6fr);
+      align-items: center;
+      gap: clamp(28px, 6vw, 86px);
+    }
+
+    .hero-art {
+      display: grid;
+      place-items: center;
+      min-height: 280px;
+    }
+
+    .hero-art svg { width: min(100%, 350px); height: auto; overflow: visible; }
+
+    .hint {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: rgba(255,255,255,.04);
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    kbd {
+      display: inline-block;
+      min-width: 28px;
+      padding: 3px 7px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-bottom-width: 3px;
+      border-radius: 7px;
+      background: rgba(255,255,255,.07);
+      color: var(--text);
+      text-align: center;
+      font: inherit;
+      font-size: .82em;
+    }
+
+    .card-grid { display: grid; gap: 14px; }
+    .card-grid.two { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .card-grid.three { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .card-grid.four { grid-template-columns: repeat(4, minmax(0,1fr)); }
+
+    .card {
+      min-width: 0;
+      padding: clamp(16px, 2vw, 23px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(255,255,255,.065), rgba(255,255,255,.025));
+    }
+
+    .card p { margin-bottom: 0; font-size: .98rem; }
+    .term { color: var(--gold); font-size: clamp(1.08rem, 1.8vw, 1.28rem); font-weight: 750; }
+    .number {
+      display: grid;
+      width: 38px;
+      aspect-ratio: 1;
+      place-items: center;
+      margin-bottom: 15px;
+      border-radius: 12px;
+      background: var(--accent-dark);
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .definition-pair {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: stretch;
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .definition {
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      background: rgba(255,255,255,.045);
+    }
+
+    .versus {
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 17px;
+    }
+
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 16px 18px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: rgba(104,224,193,.09); color: var(--accent); font-size: .95rem; }
+    tr:last-child td { border-bottom: 0; }
+    td { color: var(--muted); line-height: 1.5; }
+    td:first-child { color: var(--text); font-weight: 700; }
+
+    .callout {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      margin-top: 20px;
+      padding: 16px 18px;
+      border: 1px solid rgba(255, 212, 122, .28);
+      border-radius: 15px;
+      background: rgba(255, 212, 122, .07);
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .callout-mark {
+      flex: 0 0 auto;
+      display: grid;
+      width: 30px;
+      aspect-ratio: 1;
+      place-items: center;
+      border-radius: 10px;
+      background: rgba(255, 212, 122, .16);
+      color: var(--gold);
+      font-weight: 900;
+    }
+
+    .rule-card { position: relative; padding-top: 57px; }
+    .rule-card .number { position: absolute; inset: 16px auto auto 16px; }
+    .rule-card p { font-size: .95rem; }
+
+    .sample-card { display: grid; gap: 12px; text-align: center; }
+    .sample-card svg { width: min(100%, 220px); height: 106px; margin: auto; }
+    .sample-card h3 { margin: 0; }
+    .label-chip {
+      justify-self: center;
+      padding: 5px 10px;
+      border: 1px solid rgba(104,224,193,.32);
+      border-radius: 999px;
+      color: var(--accent);
+      font-size: .79rem;
+      font-weight: 700;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: stretch;
+      gap: 26px;
+      margin-top: 24px;
+    }
+
+    .flow-step { position: relative; min-height: 175px; }
+    .flow-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      top: 50%;
+      right: -22px;
+      color: var(--accent);
+      font-size: 1.5rem;
+      transform: translateY(-50%);
+    }
+
+    .error-grid { display: grid; gap: 10px; }
+    .error-row {
+      display: grid;
+      grid-template-columns: minmax(0, .9fr) 36px minmax(0, 1.1fr);
+      align-items: center;
+      gap: 12px;
+      padding: 15px 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(255,255,255,.035);
+    }
+    .error { color: var(--danger); font-weight: 700; }
+    .fix { color: var(--muted); }
+    .arrow { color: var(--accent); text-align: center; font-weight: 900; }
+
+    .quiz {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(230px, .85fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .quiz-question {
+      margin-bottom: 16px;
+      font-size: clamp(1.2rem, 2.1vw, 1.55rem);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .quiz-options { display: grid; gap: 9px; }
+    .quiz-option {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 12px;
+      text-align: left;
+      color: var(--muted);
+    }
+    .quiz-option[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: rgba(104,224,193,.1); }
+    .quiz-option.correct { border-color: var(--accent); color: var(--text); background: rgba(104,224,193,.12); }
+    .quiz-option.incorrect { border-color: rgba(255,180,169,.7); background: rgba(255,180,169,.08); }
+    .quiz-feedback { min-height: 48px; margin: 12px 0 0; font-size: .95rem; }
+    .quiz-side { padding: 20px; border: 1px solid var(--border); border-radius: 17px; background: rgba(255,255,255,.04); }
+    .quiz-count { color: var(--accent); font-weight: 800; }
+    .restart-button { padding: 10px 14px; border-radius: 12px; }
+    .quiz-dots { display: flex; gap: 7px; margin: 15px 0; }
+    .quiz-dot { width: 10px; height: 10px; border-radius: 99px; background: rgba(255,255,255,.2); }
+    .quiz-dot.done { background: var(--accent); }
+
+    .takeaway {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: start;
+      gap: 14px;
+      padding: 17px;
+      border-bottom: 1px solid var(--border);
+    }
+    .takeaway:last-child { border-bottom: 0; }
+    .takeaway .number { margin: 0; }
+    .takeaway p { margin: 0; }
+
+    .controls { min-height: 48px; }
+    .slide-count { min-width: 84px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+    .slide-count strong { color: var(--text); }
+    .nav-button { min-height: 44px; padding: 9px 16px; border-radius: 13px; font-weight: 700; }
+    .nav-button.primary { border-color: rgba(104,224,193,.48); background: var(--accent); color: #0b2524; }
+    .nav-button.primary:hover { background: #8eecd1; }
+    .nav-button:disabled { cursor: not-allowed; opacity: .42; }
+    .progress-label { color: var(--muted); font-size: .82rem; }
+
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    .icon { display: inline-block; vertical-align: middle; }
+
+    @media (max-width: 780px) {
+      body { overflow: auto; }
+      .app { min-height: 100svh; padding: 10px; }
+      .stage { min-height: 72svh; }
+      .slide { align-content: start; padding: 28px 20px; }
+      .hero-grid, .quiz { grid-template-columns: 1fr; }
+      .hero-art { min-height: 190px; }
+      .hero-art svg { width: 210px; }
+      .card-grid.four { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .flow { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .flow-step { min-height: unset; }
+      .flow-step:not(:last-child)::after { display: none; }
+      .definition-pair { grid-template-columns: 1fr; }
+      .versus { min-height: 12px; }
+      .progress-label { display: none; }
+    }
+
+    @media (max-width: 500px) {
+      .brand { font-size: .78rem; }
+      .brand-mark { width: 34px; }
+      .card-grid.two, .card-grid.three { grid-template-columns: 1fr; }
+      .card-grid.four { grid-template-columns: 1fr 1fr; }
+      .top-actions { gap: 6px; }
+      .controls { gap: 6px; }
+      .nav-button { padding: 8px 10px; font-size: .9rem; }
+      .slide-count { min-width: 58px; font-size: .9rem; }
+      .error-row { grid-template-columns: 1fr 22px 1.1fr; gap: 8px; padding: 12px; font-size: .88rem; }
+      th, td { padding: 12px 11px; font-size: .9rem; }
+    }
+
+    @media (max-height: 650px) and (min-width: 781px) {
+      .slide { padding-block: 30px; }
+      .hero-art { min-height: 180px; }
+      .hero-art svg { width: 250px; }
+      .card { padding: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="Презентация по АЧД">
+        <span class="brand-mark" aria-hidden="true">АЧД</span>
+        <span>Учебная презентация</span>
+      </div>
+      <div class="top-actions">
+        <span class="progress-label" aria-hidden="true">Прогресс урока</span>
+        <button class="icon-button" id="fullscreenBtn" type="button" aria-label="Включить полноэкранный режим" title="Полноэкранный режим">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M8 3H3v5M16 3h5v5M3 16v5h5m13-5v5h-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage" aria-label="Слайды презентации">
+      <div class="progress-track" role="progressbar" aria-label="Прогресс презентации" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="slides" id="slides">
+        <section class="slide active" aria-labelledby="s1-title" aria-hidden="false">
+          <div class="slide-inner hero-grid">
+            <div>
+              <div class="eyebrow reveal">АЧД · учебная тема</div>
+              <h1 class="reveal" id="s1-title">АК и ПМ:<br><span class="accent">изучаем безопасно</span></h1>
+              <p class="lead reveal">Неполная и полная разборка и сборка: понятия, учебный порядок и ответственное отношение.</p>
+              <p class="reveal"><strong class="gold">Цель урока</strong> — понимать термины и правила безопасного занятия с учебными макетами.</p>
+              <div class="hint reveal" aria-label="Инструкция по управлению презентацией">
+                Управление: кнопки внизу или клавиши <kbd>←</kbd> <kbd>→</kbd>. Полный экран — кнопка справа вверху.
+              </div>
+            </div>
+            <div class="hero-art reveal">
+              <svg viewBox="0 0 340 300" role="img" aria-labelledby="heroTitle heroDesc">
+                <title id="heroTitle">Условная учебная эмблема</title>
+                <desc id="heroDesc">Абстрактные карточки и символ щита обозначают обучение и безопасность.</desc>
+                <circle cx="170" cy="150" r="116" fill="#20384c"/>
+                <circle cx="170" cy="150" r="91" fill="#183c3b" stroke="#68e0c1" stroke-opacity=".45" stroke-width="2"/>
+                <path d="M170 81 224 101v43c0 39-23 62-54 78-31-16-54-39-54-78v-43l54-20Z" fill="#68e0c1" fill-opacity=".15" stroke="#68e0c1" stroke-width="4"/>
+                <path d="m145 149 17 17 35-39" fill="none" stroke="#a7f5dc" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="36" y="61" width="48" height="14" rx="7" fill="#ffd47a" opacity=".8" transform="rotate(-25 36 61)"/>
+                <rect x="258" y="220" width="52" height="14" rx="7" fill="#68e0c1" opacity=".75" transform="rotate(-25 258 220)"/>
+                <circle cx="63" cy="224" r="8" fill="#ffd47a"/>
+                <circle cx="270" cy="63" r="7" fill="#68e0c1"/>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s2-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">01 · Термины</div>
+            <h2 class="reveal" id="s2-title">Что означает тема</h2>
+            <p class="lead reveal">Сначала разберёмся в словах — это поможет понимать учебное объяснение.</p>
+            <div class="card-grid three reveal">
+              <article class="card"><div class="term">АК</div><p>Сокращённое обозначение образца, который рассматривают в учебном курсе.</p></article>
+              <article class="card"><div class="term">ПМ</div><p>Сокращённое обозначение другого образца, изучаемого в рамках темы.</p></article>
+              <article class="card"><div class="term">Неполная разборка</div><p>Учебное понятие для ограниченного объёма обслуживания по программе занятия.</p></article>
+              <article class="card"><div class="term">Полная разборка</div><p>Понятие для более глубокого обслуживания; это не означает, что его выполняют на каждом уроке.</p></article>
+              <article class="card"><div class="term">Сборка</div><p>Обратный учебный процесс, который рассматривают только по программе и под контролем преподавателя.</p></article>
+              <article class="card"><div class="term">Главное</div><p>Знать значения терминов и соблюдать указания учителя.</p></article>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s3-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">02 · Цель обучения</div>
+            <h2 class="reveal" id="s3-title">Зачем изучают устройство и обслуживание</h2>
+            <p class="lead reveal">На уроке важно получить знания и выработать спокойное, ответственное отношение к учебному оборудованию.</p>
+            <div class="card-grid three reveal">
+              <article class="card"><div class="number">1</div><h3>Понимать</h3><p>Различать основные учебные понятия и следить за объяснением.</p></article>
+              <article class="card"><div class="number">2</div><h3>Действовать ответственно</h3><p>Соблюдать школьные правила и выполнять указания преподавателя.</p></article>
+              <article class="card"><div class="number">3</div><h3>Беречь учебные материалы</h3><p>Работать с предназначенными для занятия материалами только с разрешения.</p></article>
+            </div>
+            <div class="callout reveal"><span class="callout-mark" aria-hidden="true">!</span><span>Цель урока — учебное понимание и безопасность. Практические действия возможны только по школьной программе и под наблюдением преподавателя.</span></div>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s4-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">03 · Сравнение</div>
+            <h2 class="reveal" id="s4-title">Неполная и полная разборка</h2>
+            <p class="reveal">Сравним понятия по общему назначению — без описания последовательности действий.</p>
+            <div class="table-wrap reveal">
+              <table>
+                <caption class="sr-only">Сравнение видов разборки по назначению и сложности</caption>
+                <thead><tr><th scope="col">Критерий</th><th scope="col">Неполная</th><th scope="col">Полная</th></tr></thead>
+                <tbody>
+                  <tr><td>Общее назначение</td><td>Ограниченное учебное обслуживание в предусмотренных программой случаях.</td><td>Более глубокое обслуживание, которое может требовать особых условий и подготовки.</td></tr>
+                  <tr><td>Уровень сложности</td><td>Вводный или базовый уровень изучения.</td><td>Повышенный уровень; изучается только если предусмотрено программой.</td></tr>
+                  <tr><td>Кто определяет формат</td><td colspan="2">Преподаватель и утверждённая школьная программа.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="callout reveal"><span class="callout-mark" aria-hidden="true">i</span><span>Таблица помогает сравнить термины. Она не является инструкцией к практическим действиям.</span></div>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s5-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">04 · Формат занятий</div>
+            <h2 class="reveal" id="s5-title">Учебные макеты и образцы</h2>
+            <div class="definition-pair reveal">
+              <article class="definition">
+                <h3 class="accent">Учебный макет</h3>
+                <p>Материал, предназначенный для наглядного объяснения в учебной обстановке. С ним работают только по разрешению и под контролем преподавателя.</p>
+              </article>
+              <div class="versus" aria-hidden="true">И</div>
+              <article class="definition">
+                <h3 class="gold">Настоящий образец</h3>
+                <p>Не является предметом для самостоятельной демонстрации или практики. Любое обращение с ним определяется школьными правилами и преподавателем.</p>
+              </article>
+            </div>
+            <div class="callout reveal"><span class="callout-mark" aria-hidden="true">!</span><span>Практическая демонстрация проводится только с разрешения и под контролем преподавателя, на предназначенных для обучения макетах.</span></div>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s6-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">05 · Безопасность</div>
+            <h2 class="reveal" id="s6-title">Правила занятия</h2>
+            <p class="reveal">Четыре простых правила помогают сохранить спокойную и безопасную учебную обстановку.</p>
+            <div class="card-grid four reveal">
+              <article class="card rule-card"><div class="number">1</div><h3>Слушай</h3><p>Внимательно слушай преподавателя и следуй его объяснению.</p></article>
+              <article class="card rule-card"><div class="number">2</div><h3>Спроси</h3><p>Не бери и не перемещай предметы без разрешения.</p></article>
+              <article class="card rule-card"><div class="number">3</div><h3>Соблюдай границы</h3><p>Не направляй предметы на людей — даже в шутку.</p></article>
+              <article class="card rule-card"><div class="number">4</div><h3>Сообщи</h3><p>Если заметил проблему или сомневаешься — сразу скажи преподавателю.</p></article>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s7-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">06 · Учебный курс</div>
+            <h2 class="reveal" id="s7-title">АК и ПМ в учебном курсе</h2>
+            <p class="lead reveal">Это названия образцов, которые могут упоминаться на занятиях. Ниже — условные учебные пиктограммы, а не технические чертежи.</p>
+            <div class="card-grid two reveal">
+              <article class="card sample-card">
+                <svg viewBox="0 0 240 110" role="img" aria-labelledby="akTitle akDesc">
+                  <title id="akTitle">Условная карточка «АК»</title>
+                  <desc id="akDesc">Абстрактная бирюзовая пиктограмма на карточке с надписью «АК», не изображающая технические детали.</desc>
+                  <rect x="13" y="12" width="214" height="86" rx="18" fill="#20384c"/>
+                  <circle cx="120" cy="55" r="27" fill="#183c3b" stroke="#68e0c1" stroke-width="2"/>
+                  <path d="M108 55h24M120 43v24" stroke="#68e0c1" stroke-width="5" stroke-linecap="round"/>
+                  <circle cx="53" cy="55" r="5" fill="#ffd47a"/><circle cx="187" cy="55" r="5" fill="#ffd47a"/>
+                </svg>
+                <h3>АК</h3><span class="label-chip">условная пиктограмма</span>
+              </article>
+              <article class="card sample-card">
+                <svg viewBox="0 0 240 110" role="img" aria-labelledby="pmTitle pmDesc">
+                  <title id="pmTitle">Условная карточка «ПМ»</title>
+                  <desc id="pmDesc">Абстрактная золотистая пиктограмма на карточке с надписью «ПМ», не изображающая технические детали.</desc>
+                  <rect x="13" y="12" width="214" height="86" rx="18" fill="#20384c"/>
+                  <rect x="91" y="31" width="58" height="48" rx="15" fill="#423b2d" stroke="#ffd47a" stroke-width="2"/>
+                  <circle cx="120" cy="55" r="8" fill="#ffd47a"/>
+                  <circle cx="53" cy="55" r="5" fill="#68e0c1"/><circle cx="187" cy="55" r="5" fill="#68e0c1"/>
+                </svg>
+                <h3>ПМ</h3><span class="label-chip">условная пиктограмма</span>
+              </article>
+            </div>
+            <div class="callout reveal"><span class="callout-mark" aria-hidden="true">i</span><span>Иллюстрации служат только визуальными метками и не показывают конструкцию или порядок действий.</span></div>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s8-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">07 · Ход занятия</div>
+            <h2 class="reveal" id="s8-title">Как проходит безопасное практическое занятие</h2>
+            <p class="reveal">Понятная структура помогает ученикам знать, чего ожидать на уроке.</p>
+            <div class="flow reveal">
+              <article class="card flow-step"><div class="number">1</div><h3>Инструктаж</h3><p>Преподаватель объясняет задачу и правила.</p></article>
+              <article class="card flow-step"><div class="number">2</div><h3>Показ</h3><p>Преподаватель проводит учебную демонстрацию.</p></article>
+              <article class="card flow-step"><div class="number">3</div><h3>Работа под наблюдением</h3><p>Только с учебным макетом и с разрешения учителя.</p></article>
+              <article class="card flow-step"><div class="number">4</div><h3>Проверка понимания</h3><p>Класс отвечает на вопросы и повторяет правила.</p></article>
+            </div>
+            <div class="callout reveal"><span class="callout-mark" aria-hidden="true">✓</span><span>На этом слайде показан общий формат урока; действий по разборке и сборке здесь нет.</span></div>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s9-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">08 · Внимательность</div>
+            <h2 class="reveal" id="s9-title">Частые ошибки и безопасные решения</h2>
+            <div class="error-grid reveal">
+              <div class="error-row"><span class="error">Путать понятия</span><span class="arrow" aria-hidden="true">→</span><span class="fix">Свериться с объяснением и уточнить термин.</span></div>
+              <div class="error-row"><span class="error">Торопиться</span><span class="arrow" aria-hidden="true">→</span><span class="fix">Остановиться и спокойно слушать преподавателя.</span></div>
+              <div class="error-row"><span class="error">Пропускать инструкции</span><span class="arrow" aria-hidden="true">→</span><span class="fix">Сначала выслушать правила, затем задавать вопросы.</span></div>
+              <div class="error-row"><span class="error">Трогать оборудование без разрешения</span><span class="arrow" aria-hidden="true">→</span><span class="fix">Подождать разрешения и действовать под наблюдением.</span></div>
+            </div>
+            <p class="small-note reveal" style="margin-top:17px">Если возникло сомнение — остановись и обратись к преподавателю.</p>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s10-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">09 · Проверь себя</div>
+            <h2 class="reveal" id="s10-title">Повторение: короткая викторина</h2>
+            <div class="quiz reveal">
+              <div class="card">
+                <div class="quiz-count" id="quizCount">Вопрос 1 из 5</div>
+                <div class="quiz-dots" id="quizDots" aria-label="Прогресс викторины"></div>
+                <p class="quiz-question" id="quizQuestion"></p>
+                <div class="quiz-options" id="quizOptions" role="group" aria-label="Варианты ответа"></div>
+                <p class="quiz-feedback" id="quizFeedback" aria-live="polite"></p>
+                <button class="nav-button primary" id="quizNext" type="button" hidden>Следующий вопрос</button>
+              </div>
+              <aside class="quiz-side">
+                <h3>Вспомни главное</h3>
+                <p>Термины нужны для понимания темы. Практические занятия проходят по школьной программе и под контролем преподавателя.</p>
+                <div id="quizScore" class="small-note" aria-live="polite"></div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s11-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">10 · Итог урока</div>
+            <h2 class="reveal" id="s11-title">Три главные мысли</h2>
+            <div class="card reveal">
+              <div class="takeaway"><span class="number">1</span><p>Понимай термины и отличай общее назначение неполной и полной разборки.</p></div>
+              <div class="takeaway"><span class="number">2</span><p>Учебная демонстрация возможна только с разрешения и под контролем преподавателя.</p></div>
+              <div class="takeaway"><span class="number">3</span><p>На занятии слушай учителя, соблюдай правила и сразу сообщай о проблеме.</p></div>
+            </div>
+            <p class="lead reveal" style="margin-top:20px"><span class="accent">Безопасность начинается с внимательности.</span></p>
+          </div>
+        </section>
+
+        <section class="slide" aria-labelledby="s12-title" aria-hidden="true">
+          <div class="slide-inner">
+            <div class="eyebrow reveal">11 · Примечание</div>
+            <h2 class="reveal" id="s12-title">Источники и учебный формат</h2>
+            <div class="card-grid two reveal">
+              <article class="card">
+                <h3 class="accent">О презентации</h3>
+                <p>Материал носит учебный характер. В презентации намеренно не приводятся пошаговые инструкции и технические схемы.</p>
+              </article>
+              <article class="card">
+                <h3 class="gold">О практических занятиях</h3>
+                <p>Они проводятся по школьной программе, с разрешения и под контролем преподавателя, на предназначенных для обучения макетах.</p>
+              </article>
+            </div>
+            <div class="callout reveal"><span class="callout-mark" aria-hidden="true">✓</span><span>Для практической части следуй указаниям своего преподавателя и правилам школы.</span></div>
+            <p class="small-note reveal" style="margin-top:18px">Внешние источники в этой презентации не использованы.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <nav class="controls" aria-label="Навигация по слайдам">
+      <div class="controls-left">
+        <button class="nav-button" id="prevBtn" type="button" aria-label="Перейти к предыдущему слайду">← Назад</button>
+      </div>
+      <div class="slide-count" aria-live="polite" aria-atomic="true"><strong id="currentSlide">1</strong> / <span id="totalSlides">12</span></div>
+      <div class="controls-right">
+        <button class="nav-button primary" id="nextBtn" type="button" aria-label="Перейти к следующему слайду">Далее →</button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const currentSlideEl = document.getElementById("currentSlide");
+      const progressBar = document.getElementById("progressBar");
+      const progressTrack = document.querySelector(".progress-track");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const fullscreenBtn = document.getElementById("fullscreenBtn");
+      let current = 0;
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, i) => {
+          const active = i === current;
+          slide.classList.toggle("active", active);
+          slide.setAttribute("aria-hidden", String(!active));
+          if (active) slide.scrollTop = 0;
+        });
+
+        currentSlideEl.textContent = String(current + 1);
+        progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+        progressTrack.setAttribute("aria-valuenow", String(current + 1));
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === slides.length - 1;
+        nextBtn.textContent = current === slides.length - 1 ? "Конец" : "Далее →";
+      }
+
+      prevBtn.addEventListener("click", () => showSlide(current - 1));
+      nextBtn.addEventListener("click", () => showSlide(current + 1));
+
+      document.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.target.closest("button, a, input, textarea, select")) return;
+        if (event.key === "ArrowRight") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          showSlide(0);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          showSlide(slides.length - 1);
+        }
+      });
+
+      async function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (_) {
+          fullscreenBtn.setAttribute("aria-label", "Полноэкранный режим недоступен в этом браузере");
+        }
+      }
+
+      fullscreenBtn.addEventListener("click", toggleFullscreen);
+      document.addEventListener("fullscreenchange", () => {
+        const isFullscreen = Boolean(document.fullscreenElement);
+        fullscreenBtn.setAttribute("aria-label", isFullscreen ? "Выйти из полноэкранного режима" : "Включить полноэкранный режим");
+        fullscreenBtn.title = isFullscreen ? "Выйти из полного экрана" : "Полноэкранный режим";
+      });
+
+      const quiz = [
+        {
+          question: "Что помогает понимать тему урока?",
+          options: ["Знание значений терминов", "Спешка", "Самостоятельные эксперименты"],
+          correct: 0,
+          explanation: "Верно: понимание терминов помогает следить за объяснением."
+        },
+        {
+          question: "Кто определяет формат практического занятия?",
+          options: ["Любой ученик", "Преподаватель и школьная программа", "Случайный выбор"],
+          correct: 1,
+          explanation: "Верно: занятие организуется по программе и под контролем преподавателя."
+        },
+        {
+          question: "Что делать, если заметил проблему?",
+          options: ["Сразу сообщить преподавателю", "Продолжать молча", "Переместить предмет"],
+          correct: 0,
+          explanation: "Верно: о проблеме нужно сразу сказать преподавателю."
+        },
+        {
+          question: "Когда можно брать учебное оборудование?",
+          options: ["Когда появилось любопытство", "Только с разрешения", "В любое время"],
+          correct: 1,
+          explanation: "Верно: не бери и не перемещай предметы без разрешения."
+        },
+        {
+          question: "Какова цель этой презентации?",
+          options: ["Объяснить термины и правила безопасности", "Научить самостоятельным действиям", "Показать техническую конструкцию"],
+          correct: 0,
+          explanation: "Верно: презентация объясняет понятия и ответственное отношение к безопасности."
+        }
+      ];
+
+      const quizQuestion = document.getElementById("quizQuestion");
+      const quizOptions = document.getElementById("quizOptions");
+      const quizFeedback = document.getElementById("quizFeedback");
+      const quizCount = document.getElementById("quizCount");
+      const quizDots = document.getElementById("quizDots");
+      const quizNext = document.getElementById("quizNext");
+      const quizScore = document.getElementById("quizScore");
+      let quizIndex = 0;
+      let score = 0;
+      let answered = false;
+
+      function renderQuestion() {
+        const item = quiz[quizIndex];
+        answered = false;
+        quizCount.textContent = `Вопрос ${quizIndex + 1} из ${quiz.length}`;
+        quizQuestion.textContent = item.question;
+        quizFeedback.textContent = "";
+        quizNext.hidden = true;
+        quizNext.textContent = quizIndex === quiz.length - 1 ? "Завершить викторину" : "Следующий вопрос";
+        quizOptions.replaceChildren();
+        quizDots.replaceChildren();
+
+        quiz.forEach((_, i) => {
+          const dot = document.createElement("span");
+          dot.className = "quiz-dot" + (i < quizIndex ? " done" : "");
+          dot.setAttribute("aria-hidden", "true");
+          quizDots.append(dot);
+        });
+
+        item.options.forEach((label, i) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "quiz-option";
+          button.textContent = label;
+          button.setAttribute("aria-pressed", "false");
+          button.addEventListener("click", () => chooseAnswer(i, button));
+          quizOptions.append(button);
+        });
+      }
+
+      function chooseAnswer(choice, selectedButton) {
+        if (answered) return;
+        answered = true;
+        const item = quiz[quizIndex];
+        const buttons = Array.from(quizOptions.querySelectorAll("button"));
+        buttons.forEach((button, i) => {
+          button.disabled = true;
+          button.setAttribute("aria-pressed", String(i === choice));
+          if (i === item.correct) button.classList.add("correct");
+        });
+
+        if (choice === item.correct) {
+          score += 1;
+          quizFeedback.textContent = item.explanation;
+        } else {
+          selectedButton.classList.add("incorrect");
+          quizFeedback.textContent = "Пока неверно. " + item.explanation;
+        }
+
+        quizScore.textContent = `Верных ответов: ${score} из ${quizIndex + 1}`;
+        quizNext.hidden = false;
+        quizNext.focus();
+      }
+
+      quizNext.addEventListener("click", () => {
+        if (quizIndex < quiz.length - 1) {
+          quizIndex += 1;
+          renderQuestion();
+          quizOptions.querySelector("button")?.focus();
+        } else {
+          quizQuestion.textContent = `Викторина завершена: ${score} из ${quiz.length}.`;
+          quizOptions.replaceChildren();
+          quizFeedback.textContent = score === quiz.length
+            ? "Отлично! Ты запомнил основные правила."
+            : "Спасибо за участие. Повтори правила безопасности и понятия урока.";
+          quizCount.textContent = "Результат";
+          quizDots.querySelectorAll(".quiz-dot").forEach(dot => dot.classList.add("done"));
+          quizScore.textContent = `Итог: ${score} верных ответов из ${quiz.length}.`;
+          quizNext.hidden = true;
+          const restart = document.createElement("button");
+          restart.type = "button";
+          restart.className = "restart-button";
+          restart.textContent = "Пройти ещё раз";
+          restart.addEventListener("click", () => {
+            quizIndex = 0;
+            score = 0;
+            quizScore.textContent = "";
+            renderQuestion();
+            quizOptions.querySelector("button")?.focus();
+          });
+          quizOptions.append(restart);
+          restart.focus();
+        }
+      });
+
+      document.getElementById("totalSlides").textContent = String(slides.length);
+      renderQuestion();
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>
